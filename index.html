@@ -1,0 +1,1139 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>PAD SHADOW</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg: #0d0f12;
+            --surface: #15191f;
+            --surface-2: #1c2129;
+            --border: rgba(255, 255, 255, 0.08);
+            --border-strong: rgba(255, 255, 255, 0.16);
+            --text: #f4f4f6;
+            --muted: #8b93a1;
+            --dim: #5c6472;
+            --l-color: #60a5fa;
+            --l-soft: rgba(96, 165, 250, 0.14);
+            --r-color: #f59e0b;
+            --r-coral: #fb7185;
+            --r-soft: rgba(245, 158, 11, 0.15);
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        html, body {
+            min-height: 100%;
+            background: var(--bg);
+            color: var(--text);
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+            overflow-x: hidden;
+        }
+
+        .app {
+            min-height: 100dvh;
+            max-width: 920px;
+            margin: 0 auto;
+            padding: 18px 18px 28px;
+            display: flex;
+            flex-direction: column;
+            gap: 18px;
+        }
+
+        /* Верхняя строка: таймер, стойка, звук */
+        .topbar {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+            flex-wrap: wrap;
+        }
+
+        .brand-group {
+            display: flex;
+            align-items: baseline;
+            gap: 12px;
+        }
+
+        .brand {
+            font-size: 14px;
+            font-weight: 800;
+            letter-spacing: 0.18em;
+            text-transform: uppercase;
+            color: var(--text);
+        }
+
+        .round-meta {
+            font-size: 12px;
+            font-weight: 600;
+            color: var(--muted);
+            letter-spacing: 0.06em;
+        }
+
+        .clock {
+            font-size: 32px;
+            font-weight: 800;
+            letter-spacing: -0.03em;
+            font-variant-numeric: tabular-nums;
+            line-height: 1;
+        }
+
+        .top-actions {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .chip-btn {
+            background: var(--surface);
+            border: 1px solid var(--border);
+            color: var(--text);
+            border-radius: 10px;
+            padding: 8px 12px;
+            font-size: 12px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: border-color 0.15s ease, background 0.15s ease;
+        }
+
+        .chip-btn:hover { border-color: var(--border-strong); }
+        .chip-btn.active {
+            background: var(--surface-2);
+            border-color: rgba(255, 255, 255, 0.28);
+        }
+
+        /* Очередь следующих ударов */
+        .queue-section {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+
+        .section-label {
+            font-size: 11px;
+            font-weight: 700;
+            letter-spacing: 0.14em;
+            text-transform: uppercase;
+            color: var(--dim);
+        }
+
+        .queue-row {
+            display: grid;
+            grid-template-columns: repeat(4, minmax(0, 1fr));
+            gap: 10px;
+        }
+
+        .queue-card {
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: 14px;
+            padding: 12px 14px;
+            display: flex;
+            flex-direction: column;
+            gap: 4px;
+            min-height: 70px;
+            transition: transform 0.18s ease, opacity 0.18s ease;
+        }
+
+        .queue-card .q-top {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            font-size: 10px;
+            font-weight: 700;
+            letter-spacing: 0.1em;
+            text-transform: uppercase;
+        }
+
+        .queue-card .q-name {
+            font-size: 15px;
+            font-weight: 700;
+            color: var(--text);
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+        .queue-card .q-sub {
+            font-size: 11px;
+            color: var(--muted);
+        }
+
+        .side-L { color: var(--l-color); }
+        .side-R { color: var(--r-color); }
+        .side-N { color: var(--muted); }
+
+        /* Главная сцена активного удара */
+        .stage {
+            position: relative;
+            flex: 1;
+            min-height: 320px;
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: 24px;
+            padding: 28px 28px 22px;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            cursor: pointer;
+            overflow: hidden;
+            transition: border-color 0.18s ease, transform 0.12s ease;
+        }
+
+        .stage.side-accent-L { border-color: rgba(96, 165, 250, 0.34); }
+        .stage.side-accent-R { border-color: rgba(245, 158, 11, 0.38); }
+        .stage.strike-pulse { transform: scale(0.992); }
+
+        .stage-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+        }
+
+        .badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            padding: 6px 12px;
+            border-radius: 999px;
+            font-size: 12px;
+            font-weight: 700;
+            letter-spacing: 0.08em;
+            text-transform: uppercase;
+            border: 1px solid var(--border);
+            background: var(--surface-2);
+        }
+
+        .badge.L { color: var(--l-color); border-color: rgba(96, 165, 250, 0.35); background: var(--l-soft); }
+        .badge.R { color: var(--r-color); border-color: rgba(245, 158, 11, 0.35); background: var(--r-soft); }
+        .badge.N { color: var(--text); }
+
+        .combo-pos {
+            font-size: 12px;
+            font-weight: 600;
+            color: var(--muted);
+            letter-spacing: 0.08em;
+            text-transform: uppercase;
+        }
+
+        .stage-body {
+            display: grid;
+            grid-template-columns: 1.25fr 0.75fr;
+            align-items: center;
+            gap: 24px;
+            padding: 16px 0;
+        }
+
+        .strike-title {
+            font-size: clamp(44px, 8vw, 76px);
+            font-weight: 900;
+            letter-spacing: -0.03em;
+            line-height: 1.02;
+            color: var(--text);
+            margin-bottom: 10px;
+        }
+
+        .strike-cue {
+            font-size: 16px;
+            font-weight: 500;
+            color: var(--muted);
+            line-height: 1.45;
+            max-width: 44ch;
+        }
+
+        .pad-visual {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            background: #101318;
+            border: 1px solid var(--border);
+            border-radius: 20px;
+            padding: 18px;
+            min-height: 200px;
+        }
+
+        .pad-visual svg {
+            width: 100%;
+            max-width: 210px;
+            height: auto;
+        }
+
+        .tempo-wrap {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+
+        .tempo-bar-track {
+            width: 100%;
+            height: 6px;
+            border-radius: 999px;
+            background: rgba(255, 255, 255, 0.08);
+            overflow: hidden;
+        }
+
+        .tempo-bar-fill {
+            height: 100%;
+            width: 0%;
+            border-radius: 999px;
+            background: var(--text);
+            transition: background 0.15s ease;
+        }
+
+        .tempo-bar-fill.L { background: var(--l-color); }
+        .tempo-bar-fill.R { background: var(--r-color); }
+
+        .tempo-foot {
+            display: flex;
+            justify-content: space-between;
+            font-size: 11px;
+            color: var(--dim);
+        }
+
+        /* Панель управления */
+        .controls-panel {
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: 20px;
+            padding: 16px;
+            display: flex;
+            flex-direction: column;
+            gap: 14px;
+        }
+
+        .primary-row {
+            display: grid;
+            grid-template-columns: 1fr auto auto;
+            gap: 10px;
+            align-items: center;
+        }
+
+        .start-btn {
+            height: 52px;
+            border-radius: 14px;
+            border: none;
+            background: var(--text);
+            color: var(--bg);
+            font-size: 15px;
+            font-weight: 800;
+            letter-spacing: 0.12em;
+            text-transform: uppercase;
+            cursor: pointer;
+            transition: transform 0.08s ease, opacity 0.15s ease;
+        }
+
+        .start-btn:active { transform: scale(0.99); }
+        .start-btn.running {
+            background: var(--surface-2);
+            color: var(--text);
+            border: 1px solid var(--border-strong);
+        }
+
+        .presets-grid {
+            display: grid;
+            grid-template-columns: repeat(3, minmax(0, 1fr));
+            gap: 12px;
+        }
+
+        .preset-group {
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+        }
+
+        .seg {
+            display: flex;
+            background: #101318;
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            padding: 3px;
+            gap: 3px;
+        }
+
+        .seg button {
+            flex: 1;
+            background: transparent;
+            border: none;
+            color: var(--muted);
+            font-size: 12px;
+            font-weight: 600;
+            padding: 8px 6px;
+            border-radius: 9px;
+            cursor: pointer;
+            transition: background 0.14s ease, color 0.14s ease;
+        }
+
+        .seg button.active {
+            background: var(--surface-2);
+            color: var(--text);
+        }
+
+        /* Выдвижной ящик фильтра ударов */
+        .drawer-backdrop {
+            position: fixed;
+            inset: 0;
+            background: rgba(5, 7, 10, 0.72);
+            backdrop-filter: blur(6px);
+            z-index: 40;
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity 0.18s ease;
+        }
+
+        .drawer-backdrop.open {
+            opacity: 1;
+            pointer-events: auto;
+        }
+
+        .drawer {
+            position: fixed;
+            left: 50%;
+            bottom: 0;
+            transform: translate(-50%, 100%);
+            width: 100%;
+            max-width: 920px;
+            max-height: 82dvh;
+            background: var(--surface);
+            border: 1px solid var(--border-strong);
+            border-bottom: none;
+            border-radius: 24px 24px 0 0;
+            padding: 20px 20px 28px;
+            z-index: 50;
+            overflow-y: auto;
+            transition: transform 0.24s cubic-bezier(0.2, 0.85, 0.3, 1);
+        }
+
+        .drawer.open { transform: translate(-50%, 0); }
+
+        .drawer-head {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            margin-bottom: 16px;
+        }
+
+        .drawer-head h2 {
+            font-size: 16px;
+            font-weight: 800;
+            letter-spacing: 0.04em;
+        }
+
+        .filter-cat {
+            margin-bottom: 16px;
+        }
+
+        .filter-cat-head {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            margin-bottom: 8px;
+        }
+
+        .filter-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(175px, 1fr));
+            gap: 8px;
+        }
+
+        .filter-item {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 8px;
+            padding: 10px 12px;
+            border-radius: 12px;
+            background: #101318;
+            border: 1px solid var(--border);
+            color: var(--muted);
+            font-size: 13px;
+            font-weight: 600;
+            cursor: pointer;
+            text-align: left;
+        }
+
+        .filter-item.on {
+            color: var(--text);
+            border-color: rgba(255, 255, 255, 0.22);
+            background: var(--surface-2);
+        }
+
+        .filter-dot {
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            background: var(--dim);
+            flex-shrink: 0;
+        }
+
+        .filter-item.on.is-L .filter-dot { background: var(--l-color); }
+        .filter-item.on.is-R .filter-dot { background: var(--r-color); }
+        .filter-item.on.is-N .filter-dot { background: var(--text); }
+
+        @media (max-width: 720px) {
+            .queue-row { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+            .stage-body { grid-template-columns: 1fr; gap: 16px; }
+            .pad-visual { min-height: 155px; padding: 14px; }
+            .presets-grid { grid-template-columns: 1fr; }
+            .primary-row { grid-template-columns: 1fr 1fr; }
+            .start-btn { grid-column: span 2; }
+        }
+    </style>
+</head>
+<body>
+<div class="app">
+    <!-- Шапка -->
+    <header class="topbar">
+        <div class="brand-group">
+            <div class="brand">PAD SHADOW</div>
+            <div class="round-meta" id="roundMeta">РАУНД · ГОТОВ</div>
+        </div>
+        <div class="clock" id="clock">03:00</div>
+        <div class="top-actions">
+            <button class="chip-btn" id="stanceBtn" type="button">Стойка: Правша</button>
+            <button class="chip-btn" id="voiceBtn" type="button">Голос: Выкл</button>
+            <button class="chip-btn" id="muteBtn" type="button">Звук: Вкл</button>
+        </div>
+    </header>
+
+    <!-- Очередь следующих ударов -->
+    <section class="queue-section" aria-label="Следующие удары">
+        <div class="section-label">Далее в связке</div>
+        <div class="queue-row" id="queueRow"></div>
+    </section>
+
+    <!-- Главная карточка активного удара -->
+    <main class="stage" id="stage" role="button" tabindex="0" aria-label="Нажмите или нажмите пробел для следующего удара">
+        <div class="stage-header">
+            <span class="badge N" id="sideBadge">ОЖИДАНИЕ</span>
+            <span class="combo-pos" id="comboPos">СВЯЗКА 0 / 0</span>
+        </div>
+
+        <div class="stage-body">
+            <div>
+                <h1 class="strike-title" id="strikeTitle">Готов</h1>
+                <p class="strike-cue" id="strikeCue">Нажмите «Старт» или пробел. В стойке левши стороны L и R меняются автоматически.</p>
+            </div>
+            <div class="pad-visual" id="padVisual"></div>
+        </div>
+
+        <div class="tempo-wrap">
+            <div class="tempo-bar-track">
+                <div class="tempo-bar-fill" id="tempoFill"></div>
+            </div>
+            <div class="tempo-foot">
+                <span id="paceLabel">Темп: Средне</span>
+                <span>Пробел / тап — следующий удар</span>
+            </div>
+        </div>
+    </main>
+
+    <!-- Управление -->
+    <section class="controls-panel" aria-label="Настройки сессии">
+        <div class="primary-row">
+            <button class="start-btn" id="startBtn" type="button">Старт</button>
+            <button class="chip-btn" id="resetBtn" type="button" style="height:52px;padding:0 16px;">Сброс</button>
+            <button class="chip-btn" id="openDrawerBtn" type="button" style="height:52px;padding:0 16px;">Удары и защита</button>
+        </div>
+
+        <div class="presets-grid">
+            <div class="preset-group">
+                <span class="section-label">Раунд</span>
+                <div class="seg" id="roundSeg">
+                    <button type="button" data-sec="90">1:30</button>
+                    <button type="button" data-sec="120">2:00</button>
+                    <button type="button" data-sec="180" class="active">3:00</button>
+                </div>
+            </div>
+
+            <div class="preset-group">
+                <span class="section-label">Темп</span>
+                <div class="seg" id="paceSeg">
+                    <button type="button" data-pace="calm">Спокойно</button>
+                    <button type="button" data-pace="medium" class="active">Средне</button>
+                    <button type="button" data-pace="brisk">Бодро</button>
+                    <button type="button" data-pace="choppy">Рваный</button>
+                </div>
+            </div>
+
+            <div class="preset-group">
+                <span class="section-label">Длина связки</span>
+                <div class="seg" id="lenSeg">
+                    <button type="button" data-len="1">1</button>
+                    <button type="button" data-len="2">2</button>
+                    <button type="button" data-len="3" class="active">3</button>
+                    <button type="button" data-len="4">4</button>
+                </div>
+            </div>
+        </div>
+    </section>
+</div>
+
+<!-- Выдвижной ящик фильтров ударов и защиты -->
+<div class="drawer-backdrop" id="drawerBackdrop"></div>
+<aside class="drawer" id="drawer" aria-label="Фильтр ударов и защиты">
+    <div class="drawer-head">
+        <h2>Арсенал и защита</h2>
+        <button class="chip-btn" id="closeDrawerBtn" type="button">Готово</button>
+    </div>
+
+    <div class="filter-cat">
+        <div class="filter-cat-head">
+            <span class="section-label">Руки</span>
+            <button class="chip-btn" id="togglePunchesBtn" type="button" style="padding:4px 10px;font-size:11px;">Все / Минимум</button>
+        </div>
+        <div class="filter-grid" id="punchFilters"></div>
+    </div>
+
+    <div class="filter-cat">
+        <div class="filter-cat-head">
+            <span class="section-label">Ноги (без колен)</span>
+            <button class="chip-btn" id="toggleKicksBtn" type="button" style="padding:4px 10px;font-size:11px;">Все / Выкл</button>
+        </div>
+        <div class="filter-grid" id="kickFilters"></div>
+    </div>
+
+    <div class="filter-cat" style="margin-bottom:0;">
+        <div class="filter-cat-head">
+            <span class="section-label">Защита и перемещения (опционально)</span>
+        </div>
+        <div class="filter-grid" id="defFilters"></div>
+    </div>
+</aside>
+
+<script>
+(() => {
+    'use strict';
+
+    // Каталог ударов Муай-Тай (без локтей и колен)
+    const STRIKES = [
+        // Руки
+        { id: 'jab',       name: 'Джеб',            cat: 'punch', side: 'L', target: 'head', cue: 'Короткий прямой передней рукой, подбородок закрыт', enabled: true },
+        { id: 'cross',     name: 'Кросс',           cat: 'punch', side: 'R', target: 'head', cue: 'Вкручивай таз и заднюю стопу, плечо у челюсти', enabled: true },
+        { id: 'hookL',     name: 'Хук слева',       cat: 'punch', side: 'L', target: 'head', cue: 'Горизонтальный дуговой в лапу у виска', enabled: true },
+        { id: 'hookR',     name: 'Хук справа',      cat: 'punch', side: 'R', target: 'head', cue: 'Плотный боковой с переносом веса на переднюю ногу', enabled: true },
+        { id: 'upperL',    name: 'Апперкот слева',  cat: 'punch', side: 'L', target: 'head', cue: 'Подсед и выброс снизу вверх по центру', enabled: true },
+        { id: 'upperR',    name: 'Апперкот справа', cat: 'punch', side: 'R', target: 'head', cue: 'Короткий рывок бедром вверх в подбородок', enabled: true },
+        { id: 'overhand',  name: 'Оверхенд',        cat: 'punch', side: 'R', target: 'head', cue: 'Широкий шаг и наброс сверху через блок', enabled: true },
+
+        // Ноги
+        { id: 'teepL',     name: 'Тип L',           cat: 'kick',  side: 'L', target: 'teep', cue: 'Толчок стопой от бедра, корпус назад', enabled: true },
+        { id: 'teepR',     name: 'Тип R',           cat: 'kick',  side: 'R', target: 'teep', cue: 'Дальний разрывающий толчок задней ногой', enabled: false },
+        { id: 'lowL',      name: 'Лоу-кик L',       cat: 'kick',  side: 'L', target: 'leg',  cue: 'Жёсткий удар голенью по внешнему бедру', enabled: true },
+        { id: 'lowR',      name: 'Лоу-кик R',       cat: 'kick',  side: 'R', target: 'leg',  cue: 'Разворот опорной стопы, пробивай бедро насквозь', enabled: true },
+        { id: 'midL',      name: 'Мидл-кик L',      cat: 'kick',  side: 'L', target: 'body', cue: 'Скрутка корпуса, голень в рёбра / пад', enabled: false },
+        { id: 'midR',      name: 'Мидл-кик R',      cat: 'kick',  side: 'R', target: 'body', cue: 'Мах от бедра с полным выходом на носок', enabled: true },
+        { id: 'highL',     name: 'Хай-кик L',       cat: 'kick',  side: 'L', target: 'head', cue: 'Высокий хлест голенью в уровень головы', enabled: false },
+        { id: 'highR',     name: 'Хай-кик R',       cat: 'kick',  side: 'R', target: 'head', cue: 'Резкий подъём бедра и хлест в верхний пад', enabled: false },
+
+        // Опциональная защита / работа ног (по умолчанию выключены)
+        { id: 'check',     name: 'Чек',             cat: 'def',   side: 'N', target: 'check', cue: 'Подними голень и колено навстречу лоу-кику', enabled: false },
+        { id: 'slip',      name: 'Уклон',           cat: 'def',   side: 'N', target: 'slip',  cue: 'Нырок/уклон корпусом с сохранением баланса', enabled: false },
+        { id: 'sidestep',  name: 'Сайд-степ',       cat: 'def',   side: 'N', target: 'step',  cue: 'Боковой шаг с линии атаки без скреста ног', enabled: false }
+    ];
+
+    const PACES = {
+        calm:   { label: 'Спокойно', baseMs: 1450, jitter: 0.08 },
+        medium: { label: 'Средне',   baseMs: 1020, jitter: 0.12 },
+        brisk:  { label: 'Бодро',    baseMs: 740,  jitter: 0.14 },
+        choppy: { label: 'Рваный',   baseMs: 960,  jitter: 0.42 }
+    };
+
+    // Синтез звука удара по лапе / паду (Web Audio API)
+    class PadAudio {
+        constructor() {
+            this.ctx = null;
+            this.muted = false;
+            this.voice = false;
+        }
+        ensure() {
+            if (!this.ctx) {
+                const AC = window.AudioContext || window.webkitAudioContext;
+                if (AC) this.ctx = new AC();
+            }
+            if (this.ctx && this.ctx.state === 'suspended') {
+                this.ctx.resume().catch(() => {});
+            }
+        }
+        thud(strike) {
+            if (!this.muted) {
+                this.ensure();
+                if (this.ctx) {
+                    const now = this.ctx.currentTime;
+                    const isKick = strike.cat === 'kick';
+                    const isDef = strike.cat === 'def';
+                    const sideMult = strike.side === 'R' ? 0.88 : strike.side === 'L' ? 1.08 : 1.0;
+
+                    // Мягкий кожаный / деревянный импульс
+                    const osc = this.ctx.createOscillator();
+                    const gain = this.ctx.createGain();
+                    osc.type = isDef ? 'sine' : (isKick ? 'triangle' : 'sine');
+                    const startFreq = isDef ? 220 : (isKick ? 135 * sideMult : 195 * sideMult);
+                    osc.frequency.setValueAtTime(startFreq, now);
+                    osc.frequency.exponentialRampToValueAtTime(isKick ? 42 : 58, now + (isKick ? 0.17 : 0.11));
+
+                    gain.gain.setValueAtTime(0.001, now);
+                    gain.gain.linearRampToValueAtTime(isDef ? 0.12 : (isKick ? 0.34 : 0.24), now + 0.008);
+                    gain.gain.exponentialRampToValueAtTime(0.001, now + (isKick ? 0.2 : 0.13));
+                    osc.connect(gain);
+                    gain.connect(this.ctx.destination);
+                    osc.start(now);
+                    osc.stop(now + 0.22);
+
+                    // Короткий хлопок кожи пада (без резкого шума)
+                    if (!isDef) {
+                        const len = Math.floor(this.ctx.sampleRate * (isKick ? 0.06 : 0.035));
+                        const buf = this.ctx.createBuffer(1, len, this.ctx.sampleRate);
+                        const data = buf.getChannelData(0);
+                        for (let i = 0; i < len; i++) data[i] = (Math.random() * 2 - 1) * (1 - i / len);
+                        const noise = this.ctx.createBufferSource();
+                        noise.buffer = buf;
+                        const filter = this.ctx.createBiquadFilter();
+                        filter.type = 'lowpass';
+                        filter.frequency.value = isKick ? 950 : 1650;
+                        const nGain = this.ctx.createGain();
+                        nGain.gain.setValueAtTime(isKick ? 0.18 : 0.12, now);
+                        nGain.gain.exponentialRampToValueAtTime(0.001, now + (isKick ? 0.06 : 0.035));
+                        noise.connect(filter);
+                        filter.connect(nGain);
+                        nGain.connect(this.ctx.destination);
+                        noise.start(now);
+                    }
+                }
+            }
+            if (this.voice && 'speechSynthesis' in window) {
+                try {
+                    window.speechSynthesis.cancel();
+                    const utter = new SpeechSynthesisUtterance(strike.name);
+                    utter.lang = 'ru-RU';
+                    utter.rate = 1.18;
+                    utter.volume = 0.85;
+                    window.speechSynthesis.speak(utter);
+                } catch (_) {}
+            }
+        }
+        bell() {
+            if (this.muted) return;
+            this.ensure();
+            if (!this.ctx) return;
+            const now = this.ctx.currentTime;
+            [523.25, 1046.5].forEach((f, i) => {
+                const osc = this.ctx.createOscillator();
+                const gain = this.ctx.createGain();
+                osc.type = 'sine';
+                osc.frequency.setValueAtTime(f, now);
+                gain.gain.setValueAtTime(i === 0 ? 0.18 : 0.07, now);
+                gain.gain.exponentialRampToValueAtTime(0.001, now + 0.9);
+                osc.connect(gain);
+                gain.connect(this.ctx.destination);
+                osc.start(now);
+                osc.stop(now + 0.95);
+            });
+        }
+    }
+
+    const audio = new PadAudio();
+
+    // Состояние тренировки
+    const state = {
+        running: false,
+        southpaw: false,
+        roundSec: 180,
+        remainingSec: 180,
+        pace: 'medium',
+        comboLen: 3,
+        queue: [],
+        comboIndex: 0,
+        comboTotal: 3,
+        stepElapsed: 0,
+        stepDuration: 1020,
+        lastFrame: performance.now()
+    };
+
+    const $ = (id) => document.getElementById(id);
+
+    function displaySide(rawSide) {
+        if (rawSide === 'N') return 'N';
+        if (!state.southpaw) return rawSide;
+        return rawSide === 'L' ? 'R' : 'L';
+    }
+
+    function sideLabel(side) {
+        if (side === 'L') return 'ЛЕВАЯ · L';
+        if (side === 'R') return 'ПРАВАЯ · R';
+        return 'ЗАЩИТА';
+    }
+
+    function getPool() {
+        const pool = STRIKES.filter(s => s.enabled);
+        return pool.length ? pool : [STRIKES[0]];
+    }
+
+    function pickStrike() {
+        const pool = getPool();
+        return pool[Math.floor(Math.random() * pool.length)];
+    }
+
+    function generateCombo(len) {
+        const items = [];
+        for (let i = 0; i < len; i++) {
+            const s = pickStrike();
+            items.push({
+                ...s,
+                comboPos: i + 1,
+                comboLen: len
+            });
+        }
+        return items;
+    }
+
+    function ensureQueue(minCount = 5) {
+        while (state.queue.length < minCount) {
+            state.queue.push(...generateCombo(state.comboLen));
+        }
+    }
+
+    function computeStepDuration() {
+        const cfg = PACES[state.pace];
+        const factor = 1 + (Math.random() * 2 - 1) * cfg.jitter;
+        return Math.max(420, cfg.baseMs * factor);
+    }
+
+    function renderPadSvg(strike) {
+        const side = displaySide(strike.side);
+        const accent = side === 'L' ? '#60a5fa' : (side === 'R' ? '#f59e0b' : '#cbd5e1');
+        const target = strike.target;
+
+        // Позиция мишени держателя падов на силуэте
+        let padMarkup = '';
+        if (target === 'head') {
+            const px = side === 'L' ? 68 : 132;
+            padMarkup = `
+                <circle cx="${px}" cy="58" r="21" fill="${accent}" fill-opacity="0.22" stroke="${accent}" stroke-width="3"/>
+                <circle cx="${px}" cy="58" r="7" fill="${accent}"/>
+            `;
+        } else if (target === 'body') {
+            const px = side === 'L' ? 74 : 126;
+            padMarkup = `
+                <rect x="${px - 18}" y="86" width="36" height="46" rx="9" fill="${accent}" fill-opacity="0.24" stroke="${accent}" stroke-width="3"/>
+            `;
+        } else if (target === 'teep') {
+            padMarkup = `
+                <rect x="74" y="92" width="52" height="34" rx="8" fill="${accent}" fill-opacity="0.22" stroke="${accent}" stroke-width="3"/>
+                <path d="M100 134 L100 156 M92 148 L100 156 L108 148" stroke="${accent}" stroke-width="2.5" stroke-linecap="round" fill="none"/>
+            `;
+        } else if (target === 'leg') {
+            const px = side === 'L' ? 76 : 124;
+            padMarkup = `
+                <rect x="${px - 15}" y="136" width="30" height="48" rx="8" fill="${accent}" fill-opacity="0.24" stroke="${accent}" stroke-width="3"/>
+            `;
+        } else if (target === 'check') {
+            padMarkup = `
+                <path d="M84 166 L116 124" stroke="${accent}" stroke-width="8" stroke-linecap="round"/>
+                <circle cx="116" cy="124" r="9" fill="${accent}"/>
+            `;
+        } else if (target === 'slip') {
+            padMarkup = `
+                <path d="M62 66 Q100 44 138 66" stroke="${accent}" stroke-width="3" stroke-dasharray="5 5" fill="none"/>
+            `;
+        } else {
+            padMarkup = `
+                <path d="M64 176 L136 176 M124 166 L136 176 L124 186" stroke="${accent}" stroke-width="3" stroke-linecap="round" fill="none"/>
+            `;
+        }
+
+        $('padVisual').innerHTML = `
+            <svg viewBox="0 0 200 200" aria-hidden="true">
+                <circle cx="100" cy="48" r="17" fill="#1c2129" stroke="#374151" stroke-width="2.5"/>
+                <path d="M72 78 Q100 68 128 78 L122 134 L78 134 Z" fill="#1c2129" stroke="#374151" stroke-width="2.5"/>
+                <path d="M83 134 L76 188 M117 134 L124 188" stroke="#374151" stroke-width="12" stroke-linecap="round"/>
+                ${padMarkup}
+            </svg>
+        `;
+    }
+
+    function renderStage() {
+        const active = state.queue[0];
+        const stage = $('stage');
+        const badge = $('sideBadge');
+
+        if (!active || (!state.running && state.remainingSec === state.roundSec && state.comboIndex === 0)) {
+            stage.className = 'stage';
+            badge.className = 'badge N';
+            badge.textContent = 'ОЖИДАНИЕ';
+            $('comboPos').textContent = `СВЯЗКА · ${state.comboLen} УД.`;
+            $('strikeTitle').textContent = 'Готов';
+            $('strikeCue').textContent = 'Нажмите «Старт» или пробел. В стойке левши стороны L и R меняются автоматически.';
+            renderPadSvg({ side: 'N', target: 'head' });
+            renderQueue();
+            return;
+        }
+
+        const side = displaySide(active.side);
+        stage.className = `stage side-accent-${side}`;
+        badge.className = `badge ${side}`;
+        badge.textContent = sideLabel(side);
+        $('comboPos').textContent = `УДАР ${active.comboPos} ИЗ ${active.comboLen}`;
+        $('strikeTitle').textContent = active.name;
+        $('strikeCue').textContent = active.cue;
+        $('tempoFill').className = `tempo-bar-fill ${side}`;
+
+        renderPadSvg(active);
+        renderQueue();
+    }
+
+    function renderQueue() {
+        const row = $('queueRow');
+        const upcoming = state.queue.slice(1, 5);
+        row.innerHTML = upcoming.map((item, idx) => {
+            const side = displaySide(item.side);
+            const catName = item.cat === 'kick' ? 'Нога' : (item.cat === 'def' ? 'Защита' : 'Рука');
+            return `
+                <div class="queue-card" style="opacity:${1 - idx * 0.14}">
+                    <div class="q-top">
+                        <span class="side-${side}">${side === 'N' ? 'DEF' : side}</span>
+                        <span style="color:var(--dim)">${catName}</span>
+                    </div>
+                    <div class="q-name">${item.name}</div>
+                    <div class="q-sub">#${item.comboPos} в связке</div>
+                </div>
+            `;
+        }).join('');
+    }
+
+    function advanceStrike(playCueSound = true) {
+        ensureQueue(6);
+        const current = state.queue.shift();
+        ensureQueue(6);
+        if (current && playCueSound) {
+            audio.thud(current);
+            const stage = $('stage');
+            stage.classList.remove('strike-pulse');
+            void stage.offsetWidth;
+            stage.classList.add('strike-pulse');
+        }
+        state.stepElapsed = 0;
+        state.stepDuration = computeStepDuration();
+        renderStage();
+    }
+
+    function formatClock(sec) {
+        const s = Math.max(0, Math.ceil(sec));
+        const m = Math.floor(s / 60);
+        const r = s % 60;
+        return `${String(m).padStart(2, '0')}:${String(r).padStart(2, '0')}`;
+    }
+
+    function updateClockUi() {
+        $('clock').textContent = formatClock(state.remainingSec);
+        $('roundMeta').textContent = state.running ? 'РАУНД · ИДЁТ' : (state.remainingSec === 0 ? 'РАУНД · КОНЕЦ' : 'РАУНД · ПАУЗА');
+        $('startBtn').textContent = state.running ? 'Пауза' : 'Старт';
+        $('startBtn').classList.toggle('running', state.running);
+    }
+
+    function startOrPause() {
+        audio.ensure();
+        if (state.running) {
+            state.running = false;
+            updateClockUi();
+            return;
+        }
+        if (state.remainingSec <= 0) {
+            state.remainingSec = state.roundSec;
+        }
+        if (state.queue.length === 0) {
+            ensureQueue(6);
+        }
+        if (state.stepElapsed === 0 && $('strikeTitle').textContent === 'Готов') {
+            audio.bell();
+            audio.thud(state.queue[0]);
+        }
+        state.running = true;
+        state.lastFrame = performance.now();
+        renderStage();
+        updateClockUi();
+    }
+
+    function resetSession() {
+        state.running = false;
+        state.remainingSec = state.roundSec;
+        state.queue = [];
+        state.comboIndex = 0;
+        state.stepElapsed = 0;
+        $('tempoFill').style.width = '0%';
+        ensureQueue(6);
+        renderStage();
+        updateClockUi();
+    }
+
+    // Отрисовка фильтров в выдвижном ящике
+    function renderFilters() {
+        const makeItem = (s) => {
+            const side = displaySide(s.side);
+            return `
+                <button type="button" class="filter-item ${s.enabled ? 'on' : ''} is-${side}" data-id="${s.id}">
+                    <span>${s.name}</span>
+                    <span class="filter-dot"></span>
+                </button>
+            `;
+        };
+        $('punchFilters').innerHTML = STRIKES.filter(s => s.cat === 'punch').map(makeItem).join('');
+        $('kickFilters').innerHTML = STRIKES.filter(s => s.cat === 'kick').map(makeItem).join('');
+        $('defFilters').innerHTML = STRIKES.filter(s => s.cat === 'def').map(makeItem).join('');
+
+        document.querySelectorAll('.filter-item').forEach(btn => {
+            btn.addEventListener('click', () => {
+                const item = STRIKES.find(x => x.id === btn.dataset.id);
+                if (!item) return;
+                const enabledCount = STRIKES.filter(x => x.enabled).length;
+                if (item.enabled && enabledCount === 1) return; // минимум 1 активный удар
+                item.enabled = !item.enabled;
+                renderFilters();
+                state.queue = state.queue.filter(q => q.enabled || q.cat === 'def');
+                ensureQueue(6);
+                renderQueue();
+            });
+        });
+    }
+
+    function setDrawer(open) {
+        $('drawer').classList.toggle('open', open);
+        $('drawerBackdrop').classList.toggle('open', open);
+    }
+
+    // События интерфейса
+    $('startBtn').addEventListener('click', startOrPause);
+    $('resetBtn').addEventListener('click', resetSession);
+
+    $('stage').addEventListener('click', () => {
+        if (!state.running) startOrPause();
+        else advanceStrike(true);
+    });
+
+    window.addEventListener('keydown', (e) => {
+        if (e.code === 'Space') {
+            if ($('drawer').classList.contains('open')) return;
+            e.preventDefault();
+            if (!state.running) startOrPause();
+            else advanceStrike(true);
+        } else if (e.code === 'Escape') {
+            setDrawer(false);
+        }
+    });
+
+    $('stanceBtn').addEventListener('click', () => {
+        state.southpaw = !state.southpaw;
+        $('stanceBtn').textContent = state.southpaw ? 'Стойка: Левша' : 'Стойка: Правша';
+        renderFilters();
+        renderStage();
+    });
+
+    $('voiceBtn').addEventListener('click', () => {
+        audio.voice = !audio.voice;
+        $('voiceBtn').textContent = audio.voice ? 'Голос: Вкл' : 'Голос: Выкл';
+        $('voiceBtn').classList.toggle('active', audio.voice);
+    });
+
+    $('muteBtn').addEventListener('click', () => {
+        audio.muted = !audio.muted;
+        $('muteBtn').textContent = audio.muted ? 'Звук: Выкл' : 'Звук: Вкл';
+    });
+
+    $('roundSeg').addEventListener('click', (e) => {
+        const btn = e.target.closest('button[data-sec]');
+        if (!btn) return;
+        $('roundSeg').querySelectorAll('button').forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        state.roundSec = Number(btn.dataset.sec);
+        if (!state.running) {
+            state.remainingSec = state.roundSec;
+            updateClockUi();
+        }
+    });
+
+    $('paceSeg').addEventListener('click', (e) => {
+        const btn = e.target.closest('button[data-pace]');
+        if (!btn) return;
+        $('paceSeg').querySelectorAll('button').forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        state.pace = btn.dataset.pace;
+        state.stepDuration = computeStepDuration();
+        $('paceLabel').textContent = `Темп: ${PACES[state.pace].label}`;
+    });
+
+    $('lenSeg').addEventListener('click', (e) => {
+        const btn = e.target.closest('button[data-len]');
+        if (!btn) return;
+        $('lenSeg').querySelectorAll('button').forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        state.comboLen = Number(btn.dataset.len);
+        state.queue = state.queue.slice(0, 1);
+        ensureQueue(6);
+        renderQueue();
+    });
+
+    $('openDrawerBtn').addEventListener('click', () => setDrawer(true));
+    $('closeDrawerBtn').addEventListener('click', () => setDrawer(false));
+    $('drawerBackdrop').addEventListener('click', () => setDrawer(false));
+
+    $('togglePunchesBtn').addEventListener('click', () => {
+        const punches = STRIKES.filter(s => s.cat === 'punch');
+        const allOn = punches.every(s => s.enabled);
+        punches.forEach(s => { s.enabled = !allOn; });
+        if (!STRIKES.some(s => s.enabled)) punches[0].enabled = true;
+        renderFilters();
+    });
+
+    $('toggleKicksBtn').addEventListener('click', () => {
+        const kicks = STRIKES.filter(s => s.cat === 'kick');
+        const anyOn = kicks.some(s => s.enabled);
+        kicks.forEach(s => { s.enabled = !anyOn; });
+        if (!STRIKES.some(s => s.enabled)) STRIKES[0].enabled = true;
+        renderFilters();
+    });
+
+    // Главный цикл таймера и полосы темпа
+    function loop(now) {
+        const dtMs = Math.min(80, now - state.lastFrame);
+        state.lastFrame = now;
+
+        if (state.running) {
+            state.remainingSec = Math.max(0, state.remainingSec - dtMs / 1000);
+            state.stepElapsed += dtMs;
+
+            const pct = Math.min(100, (state.stepElapsed / state.stepDuration) * 100);
+            $('tempoFill').style.width = `${pct.toFixed(1)}%`;
+
+            if (state.stepElapsed >= state.stepDuration) {
+                advanceStrike(true);
+            }
+
+            if (state.remainingSec <= 0) {
+                state.running = false;
+                audio.bell();
+                $('tempoFill').style.width = '0%';
+            }
+            updateClockUi();
+        }
+
+        requestAnimationFrame(loop);
+    }
+
+    ensureQueue(6);
+    renderFilters();
+    renderStage();
+    updateClockUi();
+    requestAnimationFrame(loop);
+})();
+</script>
+</body>
+</html>
